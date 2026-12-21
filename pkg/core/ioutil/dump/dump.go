@@ -15,6 +15,7 @@ import (
 	"github.com/landoop/tableprinter"
 	"gitlab.com/c0b/go-ordered-json"
 	"gopkg.in/yaml.v2"
+	yamlv3 "gopkg.in/yaml.v3"
 )
 
 const (
@@ -49,16 +50,16 @@ func YAML(stream io.Writer, body []byte) error {
 	if len(body) == 0 {
 		return nil
 	}
-	data := make(map[interface{}]interface{})
-	err := yaml.Unmarshal(body, data)
-	if err != nil {
+	var data yamlv3.Node
+	err := yamlv3.Unmarshal(body, &data)
+	if err != nil || len(data.Content) == 0 || data.Content[0].Kind != yamlv3.MappingNode {
 		return dumpBytes(stream, body)
 	}
 	if haveYQ(4) {
 		return dumpYQ(stream, body)
 	}
 
-	return dumpYAML(stream, data)
+	return dumpYAML(stream, &data)
 }
 
 // Table prints the given data into a formatted table. Only properties that have a `header`
@@ -102,7 +103,8 @@ func dumpJSON(stream io.Writer, data interface{}) error {
 }
 
 func dumpYAML(stream io.Writer, data interface{}) error {
-	encoder := yaml.NewEncoder(stream)
+	encoder := yamlv3.NewEncoder(stream)
+	encoder.SetIndent(2)
 	return encoder.Encode(data)
 }
 
